@@ -1,0 +1,32 @@
+# One command for the whole demo:
+#   docker compose up --build                       (sessions in memory)
+#   SESSION_STORE=redis docker compose up --build   (sessions in Redis)
+services:
+  redis:
+    image: redis:7-alpine
+
+  app-a:
+    build: .
+    environment:
+      PORT: "8081"
+      SERVER_NAME: SERVER-A
+      SESSION_STORE: ${SESSION_STORE:-memory}
+      REDIS_HOST: redis
+    depends_on: [redis]
+
+  app-b:
+    build: .
+    environment:
+      PORT: "8082"
+      SERVER_NAME: SERVER-B
+      SESSION_STORE: ${SESSION_STORE:-memory}
+      REDIS_HOST: redis
+    depends_on: [redis]
+
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./nginx-docker.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:8080"
+    depends_on: [app-a, app-b]
